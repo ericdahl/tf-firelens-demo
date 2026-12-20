@@ -1,28 +1,24 @@
-data "template_file" "httpbin_fargate_cloudwatch" {
-  template = "${file("templates/tasks/httpbin-fargate-cloudwatch.json")}"
-}
-
 resource "aws_ecs_task_definition" "httpbin_fargate_cloudwatch" {
-  count = "${var.enable_fargate_httpbin_cloudwatch ? 1 : 0}"
+  count = var.enable_fargate_httpbin_cloudwatch ? 1 : 0
 
-  container_definitions = "${data.template_file.httpbin_fargate_cloudwatch.rendered}"
+  container_definitions = templatefile("templates/tasks/httpbin-fargate-cloudwatch.json", {})
   family                = "httpbin-fargate"
 
   requires_compatibilities = [
     "FARGATE",
   ]
 
-  execution_role_arn = "${module.ecs.aws_iam_role_ecs_task_execution_arn}"
+  execution_role_arn = module.ecs.aws_iam_role_ecs_task_execution_arn
 
   network_mode = "awsvpc"
   cpu          = 256
   memory       = 512
 
-  task_role_arn = "${aws_iam_role.task_httpbin_fargate_cloudwatch.arn}"
+  task_role_arn = aws_iam_role.task_httpbin_fargate_cloudwatch[0].arn
 }
 
 resource "aws_iam_role" "task_httpbin_fargate_cloudwatch" {
-  count = "${var.enable_fargate_httpbin_cloudwatch ? 1 : 0}"
+  count = var.enable_fargate_httpbin_cloudwatch ? 1 : 0
 
   name = "task-httpbin-fargate-cloudwatch"
 
@@ -43,7 +39,7 @@ resource "aws_iam_role" "task_httpbin_fargate_cloudwatch" {
 }
 
 resource "aws_iam_policy" "task_httpbin_fargate_cloudwatch" {
-  count = "${var.enable_fargate_httpbin_cloudwatch ? 1 : 0}"
+  count = var.enable_fargate_httpbin_cloudwatch ? 1 : 0
 
   name = "task_httpbin_fargate_cloudwatch"
 
@@ -65,46 +61,46 @@ EOF
 }
 
 resource "aws_iam_role_policy_attachment" "task_httpbin_fargate_cloudwatch" {
-  count = "${var.enable_fargate_httpbin_cloudwatch ? 1 : 0}"
+  count = var.enable_fargate_httpbin_cloudwatch ? 1 : 0
 
-  role       = "${aws_iam_role.task_httpbin_fargate_cloudwatch.name}"
-  policy_arn = "${aws_iam_policy.task_httpbin_fargate_cloudwatch.arn}"
+  role       = aws_iam_role.task_httpbin_fargate_cloudwatch[0].name
+  policy_arn = aws_iam_policy.task_httpbin_fargate_cloudwatch[0].arn
 }
 
 resource "aws_ecs_service" "httpbin_fargate_cloudwatch" {
-  count = "${var.enable_fargate_httpbin_cloudwatch ? 1 : 0}"
+  count = var.enable_fargate_httpbin_cloudwatch ? 1 : 0
 
   name            = "httpbin-fargate-cloudwatch"
-  cluster         = "${module.ecs.cluster_name}"
-  task_definition = "${aws_ecs_task_definition.httpbin_fargate_cloudwatch.arn}"
+  cluster         = module.ecs.cluster_name
+  task_definition = aws_ecs_task_definition.httpbin_fargate_cloudwatch[0].arn
   desired_count   = 1
   launch_type     = "FARGATE"
 
   network_configuration {
     security_groups = [
-      "${module.vpc.sg_allow_8080}",
-      "${module.vpc.sg_allow_egress}",
-      "${module.vpc.sg_allow_vpc}",
+      module.vpc.sg_allow_8080,
+      module.vpc.sg_allow_egress,
+      module.vpc.sg_allow_vpc,
     ]
 
     subnets = [
-      "${module.vpc.subnet_private1}",
+      module.vpc.subnet_private1,
     ]
   }
 
   depends_on = [
-    "aws_alb.httpbin_fargate_cloudwatch",
+    aws_alb.httpbin_fargate_cloudwatch,
   ]
 
   load_balancer {
-    target_group_arn = "${aws_alb_target_group.httpbin_fargate_cloudwatch.arn}"
+    target_group_arn = aws_alb_target_group.httpbin_fargate_cloudwatch[0].arn
     container_name   = "httpbin"
     container_port   = 8080
   }
 }
 
 resource "aws_cloudwatch_log_group" "httpbin_fargate_cloudwatch" {
-  count = "${var.enable_fargate_httpbin_cloudwatch ? 1 : 0}"
+  count = var.enable_fargate_httpbin_cloudwatch ? 1 : 0
 
   name = "/ecs/httpbin-fargate-cloudwatch"
 
@@ -112,7 +108,7 @@ resource "aws_cloudwatch_log_group" "httpbin_fargate_cloudwatch" {
 }
 
 resource "aws_cloudwatch_log_group" "httpbin_fargate_cloudwatch_firelens" {
-  count = "${var.enable_fargate_httpbin_cloudwatch ? 1 : 0}"
+  count = var.enable_fargate_httpbin_cloudwatch ? 1 : 0
 
   name = "/ecs/httpbin-fargate-firelens"
 
@@ -120,7 +116,7 @@ resource "aws_cloudwatch_log_group" "httpbin_fargate_cloudwatch_firelens" {
 }
 
 resource "aws_cloudwatch_log_group" "httpbin_fargate_cloudwatch_firelens_app" {
-  count = "${var.enable_fargate_httpbin_cloudwatch ? 1 : 0}"
+  count = var.enable_fargate_httpbin_cloudwatch ? 1 : 0
 
   name = "/ecs/httpbin-fargate-firelens-app"
 
@@ -128,39 +124,39 @@ resource "aws_cloudwatch_log_group" "httpbin_fargate_cloudwatch_firelens_app" {
 }
 
 resource "aws_alb" "httpbin_fargate_cloudwatch" {
-  count = "${var.enable_fargate_httpbin_cloudwatch ? 1 : 0}"
+  count = var.enable_fargate_httpbin_cloudwatch ? 1 : 0
 
   name = "httpbin-fargate-cloudwatch"
 
   subnets = [
-    "${module.vpc.subnet_public1}",
-    "${module.vpc.subnet_public2}",
-    "${module.vpc.subnet_public3}",
+    module.vpc.subnet_public1,
+    module.vpc.subnet_public2,
+    module.vpc.subnet_public3,
   ]
 
   security_groups = [
-    "${module.vpc.sg_allow_egress}",
-    "${module.vpc.sg_allow_80}",
+    module.vpc.sg_allow_egress,
+    module.vpc.sg_allow_80,
   ]
 }
 
 resource "aws_alb_listener" "httpbin_fargate_cloudwatch" {
-  count = "${var.enable_fargate_httpbin_cloudwatch ? 1 : 0}"
+  count = var.enable_fargate_httpbin_cloudwatch ? 1 : 0
 
   default_action {
-    target_group_arn = "${aws_alb_target_group.httpbin_fargate_cloudwatch.arn}"
+    target_group_arn = aws_alb_target_group.httpbin_fargate_cloudwatch[0].arn
     type             = "forward"
   }
 
-  load_balancer_arn = "${aws_alb.httpbin_fargate_cloudwatch.arn}"
+  load_balancer_arn = aws_alb.httpbin_fargate_cloudwatch[0].arn
   port              = 80
 }
 
 resource "aws_alb_target_group" "httpbin_fargate_cloudwatch" {
-  count = "${var.enable_fargate_httpbin_cloudwatch ? 1 : 0}"
+  count = var.enable_fargate_httpbin_cloudwatch ? 1 : 0
 
   name                 = "httpbin-fargate-cloudwatch"
-  vpc_id               = "${module.vpc.vpc_id}"
+  vpc_id               = module.vpc.vpc_id
   port                 = 8080
   protocol             = "HTTP"
   deregistration_delay = 5
