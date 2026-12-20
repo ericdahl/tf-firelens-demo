@@ -1,17 +1,5 @@
-data "aws_ami" "ecs" {
-  most_recent = true
-
-  owners = ["591542846629"]
-
-  filter {
-    name   = "name"
-    values = ["*amzn2-ami-ecs-hvm*"]
-  }
-
-  filter {
-    name   = "architecture"
-    values = ["x86_64"]
-  }
+data "aws_ssm_parameter" "ecs" {
+  name = "/aws/service/ecs/optimized-ami/amazon-linux-2023/recommended/image_id"
 }
 
 resource "aws_autoscaling_group" "default" {
@@ -63,7 +51,7 @@ resource "aws_launch_template" "default" {
     name = aws_iam_instance_profile.ec2_instance_profile.name
   }
 
-  image_id      = data.aws_ami.ecs.image_id
+  image_id      = data.aws_ssm_parameter.ecs.value
   instance_type = "m5.large"
   key_name      = var.key_name
 
