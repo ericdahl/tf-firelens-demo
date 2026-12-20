@@ -5,9 +5,9 @@ variable "key_name" {
 }
 
 variable "security_groups" {
-  type = "list"
+  type = list(string)
 }
 
 variable "subnets" {
-  type = "list"
+  type = list(string)
 }
